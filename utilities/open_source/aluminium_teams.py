@@ -255,16 +255,23 @@ def stop_meeting(scenario):
     except Exception as e:
         logging.error(f"Unable to Stop Meeting! {e}")
 
-PROMPTS = ["Don\u2019t allow", "Don't allow", "Not now", "Maybe later", "Skip", "Got it", "Dismiss", "Close", "OK"]
+PROMPTS = ["Don\u2019t allow", "Don't allow", "Not now", "Maybe later", "Skip", "Got it", "GOT IT", "Dismiss", "Close", "OK"]
 
 
 def dismiss_prompts(scenario, root):
-    '''Declines a prompt Teams shows over the meeting: Android's notification permission prompt, or Teams' tips and
-    survey dialogs.  Returns True if a prompt was dismissed.'''
+    '''Declines a prompt Teams shows over the meeting: Android's notification permission prompt, Teams' own request to
+    turn notifications back on (HOBL turns them off), or Teams' tips and survey dialogs.  Returns True if a prompt was
+    dismissed.'''
     for node in root.iter("node"):
         if "permissioncontroller" in (node.get("package") or "") and node.get("bounds") \
                 and (node.get("text") or node.get("content-desc")) in ("Don\u2019t allow", "Don't allow"):
             ui.tap(scenario, node, settle=2)
+            return True
+    if find(root, ["Teams needs permission"]) is not None:
+        cancel = find(root, ["Cancel"], clickable=True)
+        if cancel is not None:
+            logging.info("Declining Teams' request to turn on notifications")
+            ui.tap(scenario, cancel, settle=2)
             return True
     if find(root, IN_CALL) is not None:
         return False

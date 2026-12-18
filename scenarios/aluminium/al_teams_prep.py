@@ -20,7 +20,7 @@ from scenarios.aluminium.al_accounts_check import require_accounts
 
 
 # First-run pages and the button that declines or continues past each.
-DISMISS = ["Get started", "Don\u2019t allow", "Don't allow", "Not now", "Maybe later", "Skip", "Got it", "Close",
+DISMISS = ["Get started", "Don\u2019t allow", "Don't allow", "Not now", "Maybe later", "Skip", "Got it", "GOT IT", "Close",
            "No, thanks", "No thanks", "Yes", "Continue", "Accept", "Next", "OK", "Done"]
 VERIFY = ["Verify your identity", "Approve sign in request", "Enter code", "Help us protect your account",
           "More information required", "Approve sign-in request"]
@@ -93,6 +93,9 @@ class AlTeamsPrep(core.app_scenario.Scenario):
                 if button is not None:
                     ui.tap(self, button, settle=3)
                     continue
+            # Teams' request to turn notifications back on, and its tips.
+            if teams.dismiss_prompts(self, root):
+                continue
             button = ui.find_any(root, DISMISS)
             if button is not None:
                 logging.info(f"Tapping {button.get('text') or button.get('content-desc')}")
