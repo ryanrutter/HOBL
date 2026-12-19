@@ -572,8 +572,9 @@ def dismiss_prompts(scenario, app, root=None):
             logging.info(f"Declining {name}'s rating prompt")
             ui.tap(scenario, button, settle=2)
             return True
-    if ui.find_any(root, ["Would you mind giving us some feedback?", "Would you like to give feedback?"]) is not None:
-        button = ui.find_any(root, ["No, thanks", "No thanks", "NO THANKS", "Not now", "NOT NOW"])
+    if ui.find_any(root, ["Would you mind giving us some feedback?", "Would you like to give feedback?",
+                          "Would you like to tell us more about your experience?"]) is not None:
+        button = ui.find_any(root, ["No, thanks", "No thanks", "NO THANKS", "Not now", "NOT NOW", "Cancel", "CANCEL"])
         if button is not None:
             logging.info(f"Declining {name}'s feedback request")
             ui.tap(scenario, button, settle=2)

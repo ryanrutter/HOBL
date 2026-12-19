@@ -5,6 +5,7 @@ import core.app_scenario
 import os
 import utilities.open_source.aluminium_office as office
 import utilities.open_source.aluminium_browser as browser
+import utilities.open_source.aluminium_standby as standby
 from . import default_params
 
 
@@ -40,6 +41,10 @@ class AlAblStandby(core.app_scenario.Scenario):
             self.run_actions(teardown_action["children"])
 
     def kill(self):
+        try:
+            standby.stop_wake(self)
+        except Exception:
+            pass
         try:
             browser.kill_all(self)
         except Exception:

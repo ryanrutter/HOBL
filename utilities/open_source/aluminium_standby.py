@@ -10,6 +10,47 @@ import time
 from utilities.open_source.aluminium_battery import average_power, battery_values
 
 
+TOOL_JAR = os.path.join("utilities", "open_source", "AluminiumAgent", "Output", "AluminiumAgent.jar")
+WAKE_CLASS = "com.microsoft.hobl.agent.WakeTool"
+
+
+def _wake_dir(scenario):
+    return scenario.dut_exec_path + "/al_standby_wake"
+
+
+def schedule_wake(scenario, seconds):
+    '''Sets a wakeup alarm on the DUT that presses the wake key after seconds.  Googlebooks disconnect Wi-Fi about 10
+    minutes after the screen turns off, so the host can't reach the DUT to wake it after a longer standby; the alarm
+    wakes it instead, as an alarm-clock app would, and Wi-Fi reconnects.  The helper is in the agent JAR, copied from
+    the repo each time, so the running agent doesn't need to be updated.'''
+    stop_wake(scenario)
+    folder = _wake_dir(scenario)
+    scenario._call(["mkdir", f"-p {folder}"], expected_exit_code="")
+    scenario._upload(TOOL_JAR, folder, check_modified=False)
+    scenario._call(["sh", f"-c \"CLASSPATH={folder}/AluminiumAgent.jar setsid nohup app_process / {WAKE_CLASS} "
+                          f"{int(round(seconds))} {folder}/wake.log > /dev/null 2>&1 < /dev/null &\""])
+    for _ in range(10):
+        time.sleep(1)
+        log = scenario._call(["cat", f"{folder}/wake.log"], expected_exit_code="", fail_on_exception=False, log_output=False) or ""
+        if "Wake alarm set" in log:
+            logging.info(f"Set a wakeup alarm on the DUT for {int(round(seconds))} seconds from now.")
+            return
+        if "ERROR" in log:
+            break
+    scenario.fail(f"Couldn't set the DUT's wakeup alarm: {log.strip() or 'no response from WakeTool'}")
+
+
+def stop_wake(scenario):
+    '''Cancels a pending wakeup alarm from schedule_wake() and removes the helper, logging what it did.'''
+    folder = _wake_dir(scenario)
+    log = scenario._call(["sh", f"-c \"cat {folder}/wake.log 2>/dev/null\""], expected_exit_code="",
+                         fail_on_exception=False, log_output=False) or ""
+    for line in log.strip().splitlines():
+        logging.info(f"WakeTool: {line.split(' ', 1)[-1]}")
+    scenario._call(["pkill", f"-f {WAKE_CLASS}"], expected_exit_code="", fail_on_exception=False)
+    scenario._call(["rm", f"-rf {folder}"], expected_exit_code="", fail_on_exception=False)
+
+
 def read_battery(scenario):
     '''Returns the battery_values() tuple, read just before standby or just after waking.'''
     return battery_values(scenario._call(["dumpsys", "battery"], log_output=False))

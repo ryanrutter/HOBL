@@ -8,4 +8,4 @@ def run(scenario):
     logging.debug('Executing code block: code_1XKH6CA.py')
     if office.excel_skipped(scenario):
         return
-    office.tap_label(scenario, "excel", ["Scatter list item"])
+    office.tap_label(scenario, "excel", ["Scatter list item", "Scatter, item 1 of 5"])

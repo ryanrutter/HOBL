@@ -15,6 +15,8 @@ def run(scenario):
     start_time = time.time()
 
     logging.info("Device sleep now.")
+    # The DUT drops Wi-Fi about 10 minutes into standby, so it wakes itself at the end.
+    standby.schedule_wake(scenario, standby_duration)
     scenario._call(["input", "keyevent KEYCODE_SLEEP"], blocking=False)
     time.sleep(3)
     logging.info(f"Starting standby for {standby_duration:.0f} seconds.")
@@ -29,4 +31,5 @@ def run(scenario):
     time.sleep(2.0)
 
     standby.wake(scenario)
+    standby.stop_wake(scenario)
     standby.write_power(scenario.result_dir, start, standby.read_battery(scenario), time.time() - start_time)

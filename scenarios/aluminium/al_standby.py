@@ -70,14 +70,17 @@ class AlStandby(core.app_scenario.Scenario):
         elif self.button_sleep:
             self._host_call(self.button_sleep)
         else:
+            if not self.button_wake:
+                # The DUT drops Wi-Fi about 10 minutes into standby, so it wakes itself at the end.
+                standby.schedule_wake(self, total)
             self._call(["input", "keyevent KEYCODE_SLEEP"], blocking=False)
         time.sleep(self.record_delay)
         self._callback(Params.get('global', 'callback_test_begin'))
         logging.info(f"Starting standby measurement for {self.cs_duration:.0f} seconds")
         time.sleep(self.cs_duration)
         self._callback(Params.get('global', 'callback_test_end'))
-
         self.wake()
+        standby.stop_wake(self)
         end = standby.read_battery(self)
         seconds = time.time() - start_time
         standby.write_power(self.result_dir, start, end, seconds)
@@ -88,6 +91,7 @@ class AlStandby(core.app_scenario.Scenario):
     def kill(self):
         try:
             self._call(["input", "keyevent KEYCODE_WAKEUP"], timeout=20)
+            standby.stop_wake(self)
         except Exception:
             pass
         return 0
